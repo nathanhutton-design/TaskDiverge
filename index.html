@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskDiverge Live Demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex justify-center items-center p-4">
+
+    <div class="w-full max-w-md bg-slate-800 rounded-3xl shadow-2xl border border-slate-700/50 min-h-[630px] flex flex-col overflow-hidden relative">
+        
+        <header class="p-5 border-b border-slate-700/30 flex justify-between items-center bg-slate-800/80 backdrop-blur-md sticky top-0 z-10">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-indigo-400">TaskDiverge</h1>
+                <p class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Live AI Connection</p>
+            </div>
+            <span class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-full font-medium animate-pulse">Online</span>
+        </header>
+
+        <div id="screen-input" class="flex-1 flex flex-col p-6 justify-between">
+            <div class="space-y-4">
+                <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/40">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">🔑 Demo Secret Key</label>
+                    <input type="password" id="api-key-input" class="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-indigo-300 focus:outline-none focus:border-indigo-500" placeholder="Paste your sk-... key here before demonstrating">
+                </div>
+
+                <h2 class="text-2xl font-bold text-white pt-2">What is hanging over your head right now?</h2>
+                <p class="text-sm text-slate-400">Type whatever is causing your brain freeze in plain English.</p>
+                <textarea id="task-input" rows="4" class="w-full p-4 bg-slate-900 border border-slate-700 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-200 placeholder-slate-500 text-base" placeholder="e.g., I need to clear out my closet but it's completely overflowing and I'm exhausted..."></textarea>
+            </div>
+            <button id="btn-submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-4 rounded-2xl transition-all shadow-lg shadow-indigo-600/20 active:scale-[0.98] mt-4">
+                Analyze & Adapt Task
+            </button>
+        </div>
+
+        <div id="screen-loading" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-6"></div>
+            <h3 class="text-xl font-semibold text-white mb-2">Connecting to Live AI...</h3>
+            <p id="loading-text" class="text-sm text-slate-400 max-w-xs">Rewriting your assignment into custom high-dopamine strategies.</p>
+        </div>
+
+        <div id="screen-choices" class="hidden flex-1 flex flex-col p-6 space-y-4 overflow-y-auto max-h-[520px]">
+            <h2 class="text-xl font-bold text-white mb-1">Choose your path forward:</h2>
+            <div id="choices-container" class="space-y-3">
+                </div>
+        </div>
+
+        <div id="screen-action" class="hidden flex-1 flex flex-col p-6 justify-between">
+            <div class="space-y-4">
+                <div class="flex items-center space-x-2">
+                    <button id="btn-back" class="text-xs text-slate-400 hover:text-white flex items-center bg-slate-700/50 px-2 py-1 rounded-md">← Back to Choices</button>
+                </div>
+                <h2 id="action-title" class="text-2xl font-bold text-white">Path Title</h2>
+                <div id="steps-container" class="space-y-3 pt-2">
+                    </div>
+            </div>
+            
+            <div class="space-y-3 pt-6">
+                <button id="btn-stuck" class="w-full bg-slate-700/50 hover:bg-slate-700 text-slate-300 font-medium py-3 rounded-xl text-sm transition-all">
+                    💥 This Path Isn't Working / Re-Roll
+                </button>
+                <button id="btn-finish" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-4 rounded-2xl transition-all hidden">
+                    I Broke the Freeze! 🎉
+                </button>
+            </div>
+        </div>
+
+        <div id="screen-celebration" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+            <div class="text-6xl mb-4 animate-bounce">🏆</div>
+            <h2 class="text-2xl font-bold text-white mb-2">Momentum Achieved!</h2>
+            <p class="text-sm text-slate-400 max-w-xs mb-8">You tricked your brain into taking the hardest step: the first one.</p>
+            <button id="btn-restart" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-4 rounded-2xl transition-all">
+                Tackle Something Else
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        const screens = {
+            input: document.getElementById('screen-input'),
+            loading: document.getElementById('screen-loading'),
+            choices: document.getElementById('screen-choices'),
+            action: document.getElementById('screen-action'),
+            celebration: document.getElementById('screen-celebration')
+        };
+        
+        const taskInput = document.getElementById('task-input');
+        const apiKeyInput = document.getElementById('api-key-input');
+        const btnSubmit = document.getElementById('btn-submit');
+        const choicesContainer = document.getElementById('choices-container');
+        const stepsContainer = document.getElementById('steps-container');
+        const actionTitle = document.getElementById('action-title');
+        const btnBack = document.getElementById('btn-back');
+        const btnStuck = document.getElementById('btn-stuck');
+        const btnFinish = document.getElementById('btn-finish');
+        const btnRestart = document.getElementById('btn-restart');
+        const loadingText = document.getElementById('loading-text');
+
+        let liveData = null;
+
+        // The Engine: Live client-side fetch directly to OpenAI Web API
+        async function getLiveAIAdaptations(userInput, apiKey) {
+            const systemPrompt = `You are the core engine of TaskDiverge, an assistant optimized for individuals facing ADHD, executive dysfunction, and task paralysis. Take the user's messy real-world task description and output a JSON object containing exactly THREE distinct strategy paths forward. 
+            
+            Format your final response as a strict JSON object with this exact architecture:
+            {
+              "paths": [
+                {
+                  "type": "micro",
+                  "title": "The Micro-Step Slicer",
+                  "subtitle": "Low Energy / High Paralysis",
+                  "description": "Breaks the task down into absurdly small, low-friction steps.",
+                  "steps": ["Step 1 text", "Step 2 text", "Step 3 text"]
+                },
+                {
+                  "type": "gamified",
+                  "title": "The Dopamine Sprint",
+                  "subtitle": "High Energy / Low Focus",
+                  "description": "Turns the task into a timed game or high-paced challenge.",
+                  "steps": ["Step 1 text", "Step 2 text", "Step 3 text"]
+                },
+                {
+                  "type": "sidequest",
+                  "title": "The Productive Detour",
+                  "subtitle": "Rebellious / Demand Avoidant",
+                  "description": "An adjacent, low-stress task to build momentum before tackling the core problem.",
+                  "steps": ["Step 1 text", "Step 2 text", "Step 3 text"]
+                }
+              ]
+            }
+
+            Rules:
+            1. Max 3-4 steps per path. Long lists cause visual panic.
+            2. The first step of the 'micro' path MUST take under 60 seconds (e.g., 'Put your running shoes on your floor', 'Open a blank tab').
+            3. Keep phrases practical, highly tailored to their specific problem, and casual. Do not mention medical terminology in the output cards.`;
+
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: 'gpt-4o-mini',
+                    response_format: { type: "json_object" },
+                    messages: [
+                        { role: 'system', content: systemPrompt },
+                        { role: 'user', content: `Analyze this exact task state and build the paths: "${userInput}"` }
+                    ],
+                    temperature: 0.7
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || "Failed to reach OpenAI");
+            }
+
+            const payload = await response.json();
+            return JSON.parse(payload.choices[0].message.content);
+        }
+
+        function switchScreen(targetScreen) {
+            Object.values(screens).forEach(screen => screen.classList.add('hidden'));
+            targetScreen.classList.remove('hidden');
+        }
+
+        // Action: Submit Click handler
+        btnSubmit.addEventListener('click', async () => {
+            const task = taskInput.value.trim();
+            const key = apiKeyInput.value.trim();
+            
+            if (!key) {
+                alert("Please enter a valid OpenAI API key in the top box to connect the app to the live internet for your demo!");
+                return;
+            }
+            if (!task) {
+                alert("Type in a messy task scenario for the AI to fix!");
+                return;
+            }
+            
+            loadingText.innerText = "Parsing text structure and engineering behavioral tracks...";
+            switchScreen(screens.loading);
+            
+            try {
+                liveData = await getLiveAIAdaptations(task, key);
+                renderLiveChoices(liveData.paths);
+                switchScreen(screens.choices);
+            } catch (err) {
+                alert("AI Connection Error: " + err.message);
+                switchScreen(screens.input);
+            }
+        });
+
+        // Action: Draw real cards dynamically from API array response
+        function renderLiveChoices(paths) {
+            choicesContainer.innerHTML = '';
+            paths.forEach((path) => {
+                const card = document.createElement('div');
+                card.className = "p-4 bg-slate-700/40 border border-slate-700 hover:border-indigo-500/50 rounded-2xl cursor-pointer transition-all hover:bg-slate-700/70 active:scale-[0.99] group";
+                card.innerHTML = `
+                    <h3 class="font-bold text-white group-hover:text-indigo-400 transition-colors mb-0.5">${path.title}</h3>
+                    <p class="text-[10px] font-bold text-indigo-400 uppercase tracking-wider mb-2">${path.subtitle}</p>
+                    <p class="text-xs text-slate-300 leading-relaxed">${path.description}</p>
+                `;
+                card.addEventListener('click', () => launchActionPath(path));
+                choicesContainer.appendChild(card);
+            });
+        }
+
+        function launchActionPath(path) {
+            actionTitle.innerText = path.title;
+            stepsContainer.innerHTML = '';
+            btnFinish.classList.add('hidden');
+            
+            path.steps.forEach((step) => {
+                const item = document.createElement('label');
+                item.className = "flex items-start p-4 bg-slate-900 border border-slate-800 rounded-xl cursor-pointer hover:bg-slate-850 transition-colors space-x-3";
+                item.innerHTML = `
+                    <input type="checkbox" class="step-checkbox w-5 h-5 rounded border-slate-700 text-indigo-600 focus:ring-indigo-500 mt-0.5 bg-slate-800">
+                    <span class="text-sm text-slate-300 leading-relaxed">${step}</span>
+                `;
+                item.querySelector('input').addEventListener('change', evaluateCheckboxes);
+                stepsContainer.appendChild(item);
+            });
+
+            switchScreen(screens.action);
+        }
+
+        function evaluateCheckboxes() {
+            const boxes = document.querySelectorAll('.step-checkbox');
+            const complete = Array.from(boxes).every(b => b.checked);
+            if (complete) {
+                btnFinish.classList.remove('hidden');
+                btnFinish.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                btnFinish.classList.add('hidden');
+            }
+        }
+
+        btnBack.addEventListener('click', () => switchScreen(screens.choices));
+        btnStuck.addEventListener('click', () => {
+            // Re-trigger submit automatically to let AI generate completely fresh choices
+            btnSubmit.click();
+        });
+        
+        btnFinish.addEventListener('click', () => switchScreen(screens.celebration));
+        btnRestart.addEventListener('click', () => {
+            taskInput.value = '';
+            switchScreen(screens.input);
+        });
+    </script>
+</body>
+</html>
