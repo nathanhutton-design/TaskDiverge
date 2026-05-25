@@ -18,14 +18,19 @@
                 <h1 class="text-xl font-bold tracking-tight text-indigo-400">TaskDiverge</h1>
                 <p class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Live AI Connection</p>
             </div>
-            <span class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-full font-medium animate-pulse">Online</span>
+            <div class="flex items-center space-x-2">
+                <button id="btn-reset-key" class="text-[10px] text-slate-500 hover:text-slate-300 underline hidden">Reset Key</button>
+                <span class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-full font-medium">Online</span>
+            </div>
         </header>
 
         <div id="screen-input" class="flex-1 flex flex-col p-6 justify-between">
             <div class="space-y-4">
-                <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/40">
+                
+                <div id="api-key-container" class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/40">
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">🔑 Demo Secret Key</label>
-                    <input type="password" id="api-key-input" class="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-indigo-300 focus:outline-none focus:border-indigo-500" placeholder="Paste your sk-... key here before demonstrating">
+                    <input type="password" id="api-key-input" class="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-indigo-300 focus:outline-none focus:border-indigo-500" placeholder="Paste your sk-... key here once">
+                    <p class="text-[10px] text-slate-500 mt-1">Your browser will securely remember this key for your demo.</p>
                 </div>
 
                 <h2 class="text-2xl font-bold text-white pt-2">What is hanging over your head right now?</h2>
@@ -45,8 +50,7 @@
 
         <div id="screen-choices" class="hidden flex-1 flex flex-col p-6 space-y-4 overflow-y-auto max-h-[520px]">
             <h2 class="text-xl font-bold text-white mb-1">Choose your path forward:</h2>
-            <div id="choices-container" class="space-y-3">
-                </div>
+            <div id="choices-container" class="space-y-3"></div>
         </div>
 
         <div id="screen-action" class="hidden flex-1 flex flex-col p-6 justify-between">
@@ -55,8 +59,7 @@
                     <button id="btn-back" class="text-xs text-slate-400 hover:text-white flex items-center bg-slate-700/50 px-2 py-1 rounded-md">← Back to Choices</button>
                 </div>
                 <h2 id="action-title" class="text-2xl font-bold text-white">Path Title</h2>
-                <div id="steps-container" class="space-y-3 pt-2">
-                    </div>
+                <div id="steps-container" class="space-y-3 pt-2"></div>
             </div>
             
             <div class="space-y-3 pt-6">
@@ -91,6 +94,8 @@
         
         const taskInput = document.getElementById('task-input');
         const apiKeyInput = document.getElementById('api-key-input');
+        const apiKeyContainer = document.getElementById('api-key-container');
+        const btnResetKey = document.getElementById('btn-reset-key');
         const btnSubmit = document.getElementById('btn-submit');
         const choicesContainer = document.getElementById('choices-container');
         const stepsContainer = document.getElementById('steps-container');
@@ -103,7 +108,24 @@
 
         let liveData = null;
 
-        // The Engine: Live client-side fetch directly to OpenAI Web API
+        // NEW: Check browser memory on page startup
+        window.addEventListener('DOMContentLoaded', () => {
+            const rememberedKey = localStorage.getItem('taskdiverge_key');
+            if (rememberedKey) {
+                apiKeyInput.value = rememberedKey;
+                apiKeyContainer.classList.add('hidden'); // Hide the box for a sleek presentation UI
+                btnResetKey.classList.remove('hidden');  // Show a sneaky reset link just in case
+            }
+        });
+
+        // NEW: Allow clearing the saved key
+        btnResetKey.addEventListener('click', () => {
+            localStorage.removeItem('taskdiverge_key');
+            apiKeyInput.value = '';
+            apiKeyContainer.classList.remove('hidden');
+            btnResetKey.classList.add('hidden');
+        });
+
         async function getLiveAIAdaptations(userInput, apiKey) {
             const systemPrompt = `You are the core engine of TaskDiverge, an assistant optimized for individuals facing ADHD, executive dysfunction, and task paralysis. Take the user's messy real-world task description and output a JSON object containing exactly THREE distinct strategy paths forward. 
             
@@ -170,19 +192,21 @@
             targetScreen.classList.remove('hidden');
         }
 
-        // Action: Submit Click handler
         btnSubmit.addEventListener('click', async () => {
             const task = taskInput.value.trim();
             const key = apiKeyInput.value.trim();
             
             if (!key) {
-                alert("Please enter a valid OpenAI API key in the top box to connect the app to the live internet for your demo!");
+                alert("Please enter your OpenAI API key!");
                 return;
             }
             if (!task) {
-                alert("Type in a messy task scenario for the AI to fix!");
+                alert("Type in a task scenario first!");
                 return;
             }
+            
+            // NEW: Save key to browser memory permanently upon successful activation attempt
+            localStorage.setItem('taskdiverge_key', key);
             
             loadingText.innerText = "Parsing text structure and engineering behavioral tracks...";
             switchScreen(screens.loading);
@@ -197,7 +221,6 @@
             }
         });
 
-        // Action: Draw real cards dynamically from API array response
         function renderLiveChoices(paths) {
             choicesContainer.innerHTML = '';
             paths.forEach((path) => {
@@ -245,7 +268,6 @@
 
         btnBack.addEventListener('click', () => switchScreen(screens.choices));
         btnStuck.addEventListener('click', () => {
-            // Re-trigger submit automatically to let AI generate completely fresh choices
             btnSubmit.click();
         });
         
@@ -253,6 +275,12 @@
         btnRestart.addEventListener('click', () => {
             taskInput.value = '';
             switchScreen(screens.input);
+            
+            // Re-verify view state on reset
+            if(localStorage.getItem('taskdiverge_key')) {
+                apiKeyContainer.classList.add('hidden');
+                btnResetKey.classList.remove('hidden');
+            }
         });
     </script>
 </body>
